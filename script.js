@@ -1,53 +1,72 @@
-// Setup Event Listener for Page Load
 document.addEventListener('DOMContentLoaded', () => {
-    
     // Select DOM Elements
     const addButton = document.getElementById('add-task-btn');
     const taskInput = document.getElementById('task-input');
     const taskList = document.getElementById('task-list');
 
-    // Create the addTask Function
-    function addTask() {
-        // Retrieve and trim the value from the task input field
-        const taskText = taskInput.value.trim();
+    // Function to load tasks from Local Storage
+    function loadTasks() {
+        const storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        // Populate the list without re-saving to Local Storage
+        storedTasks.forEach(taskText => addTask(taskText, false));
+    }
 
-        // Check if taskText is empty
-        if (taskText === "") {
-            alert("Please enter a task.");
-            return; 
+    // The addTask Function
+    function addTask(taskText, save = true) {
+        // If taskText isn't passed (from button click), get it from input
+        if (typeof taskText !== 'string') {
+            taskText = taskInput.value.trim();
         }
 
-        // Task Creation and Removal
-        // Create a new li element
+        if (taskText === "") {
+            alert("Please enter a task.");
+            return;
+        }
+
+        // Create elements
         const listItem = document.createElement('li');
         listItem.textContent = taskText;
 
-        // Create a new button element for removing the task
         const removeButton = document.createElement('button');
         removeButton.textContent = "Remove";
         removeButton.classList.add('remove-btn');
 
-        // Assign an onclick event to the remove button
+        // Logic to remove task from DOM and Local Storage
         removeButton.onclick = function() {
             taskList.removeChild(listItem);
+            removeTaskFromStorage(taskText);
         };
 
-        // Append the remove button to the li element, then append li to taskList
         listItem.appendChild(removeButton);
         taskList.appendChild(listItem);
 
-        // Clear the task input field
+        // Save to Local Storage if 'save' is true
+        if (save) {
+            const storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            storedTasks.push(taskText);
+            localStorage.setItem('tasks', JSON.stringify(storedTasks));
+        }
+
+        // Clear input field
         taskInput.value = "";
     }
 
-    // Attach Event Listeners
-    // Call addTask when button is clicked
-    addButton.addEventListener('click', addTask);
+    // Helper function to keep Local Storage in sync after removal
+    function removeTaskFromStorage(taskText) {
+        let storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        storedTasks = storedTasks.filter(task => task !== taskText);
+        localStorage.setItem('tasks', JSON.stringify(storedTasks));
+    }
 
-    // Call addTask when "Enter" key is pressed inside the input field
+    // Attach Event Listeners
+    addButton.addEventListener('click', () => addTask());
+
     taskInput.addEventListener('keypress', (event) => {
         if (event.key === 'Enter') {
             addTask();
         }
     });
+
+    // Initialize the app
+    loadTasks();
 });
